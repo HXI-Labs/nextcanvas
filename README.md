@@ -1,8 +1,10 @@
-# nextcanvas
+# nextcanvas-ai
 
 Click on your UI. Describe the change. Claude fixes the code.
 
-nextcanvas is a dev-only tool for Next.js that lets you visually edit your app by clicking elements in the browser, describing what you want changed, and having Claude Code edit the source code automatically.
+nextcanvas-ai is a dev-only tool for React apps that lets you visually edit your UI by clicking elements in the browser, describing what you want changed, and having Claude Code edit the source code automatically.
+
+**Supports:** Next.js (App & Pages Router), Vite + React, Remix, Create React App, and any React project.
 
 ## How it works
 
@@ -26,8 +28,9 @@ npm install nextcanvas-ai
 npx nextcanvas-ai-init
 ```
 
-The init script does everything:
-- Adds `<NextCanvas />` to your root layout (dev only, zero production impact)
+The init script auto-detects your framework and does everything:
+- Detects Next.js, Vite, Remix, CRA — or lets you choose
+- Adds `<NextCanvas />` to your entry file (dev only, zero production impact)
 - Registers the MCP server with Claude Code
 - Sets up auto-approve permissions so there are no prompts
 - Creates a `CLAUDE.md` with instructions for Claude
@@ -141,10 +144,10 @@ This gives Claude the exact file and line to edit.
 
 ## Requirements
 
-- Next.js 13+
 - React 18+
 - Claude Code with MCP support
 - Node.js 18+
+- Any React framework: Next.js, Vite, Remix, CRA, etc.
 
 ## License
 

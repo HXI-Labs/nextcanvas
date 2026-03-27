@@ -3,14 +3,35 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
 import { execSync } from 'child_process'
 import { resolve } from 'path'
+import { createInterface } from 'readline'
 
 const cwd = process.cwd()
 
+function ask(question, options) {
+  return new Promise((resolve) => {
+    const rl = createInterface({ input: process.stdin, output: process.stdout })
+    console.log('')
+    console.log(`  ${question}`)
+    options.forEach((opt, i) => {
+      console.log(`    ${i + 1}. ${opt.label}`)
+    })
+    console.log('')
+    rl.question('  Choose (number): ', (answer) => {
+      rl.close()
+      const idx = parseInt(answer) - 1
+      if (idx >= 0 && idx < options.length) {
+        resolve(options[idx])
+      } else {
+        resolve(options[0])
+      }
+    })
+  })
+}
+
 console.log('')
 console.log('  ┌─────────────────────────────┐')
-console.log('  │     nextcanvas setup         │')
+console.log('  │     nextcanvas-ai setup      │')
 console.log('  └─────────────────────────────┘')
-console.log('')
 
 // ─── 0. Check for Claude Code ───────────────────────────────────────────────────
 
@@ -21,9 +42,10 @@ try {
 } catch {}
 
 if (!hasClaude) {
+  console.log('')
   console.log('  ⚠ Claude Code not found.')
   console.log('')
-  console.log('  nextcanvas requires Claude Code to work.')
+  console.log('  nextcanvas-ai requires Claude Code to work.')
   console.log('  Install it from: https://claude.ai/download')
   console.log('')
   console.log('  After installing, run this again:')
@@ -32,72 +54,191 @@ if (!hasClaude) {
   process.exit(1)
 }
 
-// ─── 1. Find root layout ───────────────────────────────────────────────────────
+// ─── 1. Detect or ask for framework ─────────────────────────────────────────────
 
-const layoutPaths = [
-  'src/app/layout.tsx',
-  'src/app/layout.jsx',
-  'app/layout.tsx',
-  'app/layout.jsx',
+const frameworks = [
+  {
+    id: 'nextjs-app',
+    label: 'Next.js (App Router)',
+    files: ['app/layout.tsx', 'app/layout.jsx', 'src/app/layout.tsx', 'src/app/layout.jsx'],
+    detect: () => existsSync(resolve(cwd, 'next.config.ts')) || existsSync(resolve(cwd, 'next.config.js')) || existsSync(resolve(cwd, 'next.config.mjs')),
+  },
+  {
+    id: 'nextjs-pages',
+    label: 'Next.js (Pages Router)',
+    files: ['pages/_app.tsx', 'pages/_app.jsx', 'src/pages/_app.tsx', 'src/pages/_app.jsx'],
+    detect: () => false, // only via file detection
+  },
+  {
+    id: 'vite',
+    label: 'Vite + React',
+    files: ['src/main.tsx', 'src/main.jsx', 'src/App.tsx', 'src/App.jsx'],
+    detect: () => existsSync(resolve(cwd, 'vite.config.ts')) || existsSync(resolve(cwd, 'vite.config.js')),
+  },
+  {
+    id: 'remix',
+    label: 'Remix',
+    files: ['app/root.tsx', 'app/root.jsx'],
+    detect: () => {
+      try {
+        const pkg = JSON.parse(readFileSync(resolve(cwd, 'package.json'), 'utf-8'))
+        return !!pkg.dependencies?.['@remix-run/react']
+      } catch { return false }
+    },
+  },
+  {
+    id: 'cra',
+    label: 'Create React App',
+    files: ['src/App.tsx', 'src/App.jsx', 'src/index.tsx', 'src/index.jsx'],
+    detect: () => {
+      try {
+        const pkg = JSON.parse(readFileSync(resolve(cwd, 'package.json'), 'utf-8'))
+        return !!pkg.dependencies?.['react-scripts']
+      } catch { return false }
+    },
+  },
+  {
+    id: 'manual',
+    label: 'Other / Manual setup',
+    files: [],
+    detect: () => false,
+  },
 ]
 
-let layoutFile = null
-for (const p of layoutPaths) {
-  if (existsSync(resolve(cwd, p))) {
-    layoutFile = p
-    break
-  }
-}
-
-if (!layoutFile) {
-  console.error('  Could not find root layout.tsx.')
-  console.error('  Make sure you run this from your Next.js project root.')
-  console.error('  Looked in:', layoutPaths.join(', '))
-  process.exit(1)
-}
-
-// ─── 2. Patch layout to include NextCanvas ──────────────────────────────────────
-
-const layoutPath = resolve(cwd, layoutFile)
-let layout = readFileSync(layoutPath, 'utf-8')
-
-if (layout.includes('nextcanvas') || layout.includes('NextCanvas')) {
-  console.log('  [1/5] NextCanvas already in layout ✓')
-} else {
-  const importStatement = `import { NextCanvas } from 'nextcanvas-ai'`
-
-  const lines = layout.split('\n')
-  let lastImportIndex = -1
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim().startsWith('import ')) {
-      lastImportIndex = i
+// Try auto-detection first
+let framework = null
+for (const fw of frameworks) {
+  if (fw.id === 'manual') continue
+  if (fw.detect()) {
+    // Verify entry file exists
+    const entryFile = fw.files.find((f) => existsSync(resolve(cwd, f)))
+    if (entryFile) {
+      framework = { ...fw, entryFile }
+      break
     }
   }
+}
 
-  if (lastImportIndex >= 0) {
-    lines.splice(lastImportIndex + 1, 0, importStatement)
-  } else {
-    lines.unshift(importStatement)
+// If no auto-detection, check files directly
+if (!framework) {
+  for (const fw of frameworks) {
+    if (fw.id === 'manual') continue
+    const entryFile = fw.files.find((f) => existsSync(resolve(cwd, f)))
+    if (entryFile) {
+      framework = { ...fw, entryFile }
+      break
+    }
   }
-  layout = lines.join('\n')
+}
 
-  const component = `        {process.env.NODE_ENV === 'development' && <NextCanvas />}`
+// If still nothing, ask the user
+if (!framework) {
+  const choice = await ask('Which framework are you using?', frameworks.map((fw) => ({
+    label: fw.label,
+    value: fw,
+  })))
+  framework = choice.value
 
-  if (layout.includes('</body>')) {
-    layout = layout.replace('</body>', `${component}\n      </body>`)
-  } else if (layout.includes('{children}')) {
-    layout = layout.replace(
-      '{children}',
-      `{children}\n          ${component.trim()}`
-    )
-  } else {
-    console.warn(
-      '  Could not find </body> or {children} in layout. Add <NextCanvas /> manually.'
-    )
+  if (framework.id !== 'manual') {
+    const entryFile = framework.files.find((f) => existsSync(resolve(cwd, f)))
+    if (entryFile) {
+      framework = { ...framework, entryFile }
+    } else {
+      console.log('')
+      console.log(`  Could not find entry file for ${framework.label}.`)
+      console.log(`  Looked in: ${framework.files.join(', ')}`)
+      framework = { ...frameworks.find((f) => f.id === 'manual') }
+    }
   }
+} else {
+  console.log(``)
+  console.log(`  Detected: ${framework.label}`)
+}
 
-  writeFileSync(layoutPath, layout)
-  console.log(`  [1/5] Added NextCanvas to ${layoutFile} ✓`)
+// ─── 2. Patch entry file to include NextCanvas ──────────────────────────────────
+
+if (framework.id === 'manual' || !framework.entryFile) {
+  console.log('')
+  console.log('  [1/5] Add this to your root component manually:')
+  console.log('')
+  console.log("    import { NextCanvas } from 'nextcanvas-ai'")
+  console.log('')
+  console.log('    // Inside your JSX:')
+  console.log("    {process.env.NODE_ENV === 'development' && <NextCanvas />}")
+  console.log('')
+} else {
+  const entryPath = resolve(cwd, framework.entryFile)
+  let content = readFileSync(entryPath, 'utf-8')
+
+  if (content.includes('nextcanvas') || content.includes('NextCanvas')) {
+    console.log(`  [1/5] NextCanvas already in ${framework.entryFile} ✓`)
+  } else {
+    // Add import
+    const importStatement = `import { NextCanvas } from 'nextcanvas-ai'`
+    const lines = content.split('\n')
+    let lastImportIndex = -1
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].trim().startsWith('import ')) {
+        lastImportIndex = i
+      }
+    }
+    if (lastImportIndex >= 0) {
+      lines.splice(lastImportIndex + 1, 0, importStatement)
+    } else {
+      lines.unshift(importStatement)
+    }
+    content = lines.join('\n')
+
+    // Add component based on framework
+    const component = `{process.env.NODE_ENV === 'development' && <NextCanvas />}`
+
+    if (framework.id === 'nextjs-app') {
+      if (content.includes('</body>')) {
+        content = content.replace('</body>', `        ${component}\n      </body>`)
+      } else if (content.includes('{children}')) {
+        content = content.replace('{children}', `{children}\n          ${component}`)
+      }
+    } else if (framework.id === 'nextjs-pages') {
+      // Pages router: add after <Component {...pageProps} />
+      if (content.includes('<Component')) {
+        content = content.replace(
+          /(<Component[^/]*\/>)/,
+          `$1\n        ${component}`
+        )
+      }
+    } else if (framework.id === 'remix') {
+      // Remix: add before </body> or after <Outlet />
+      if (content.includes('</body>')) {
+        content = content.replace('</body>', `        ${component}\n      </body>`)
+      } else if (content.includes('<Outlet')) {
+        content = content.replace(
+          /(<Outlet[^/]*\/>)/,
+          `$1\n          ${component}`
+        )
+      }
+    } else if (framework.id === 'vite' || framework.id === 'cra') {
+      // Vite/CRA: if it's main.tsx, wrap in the render; if App.tsx, add inside return
+      if (framework.entryFile.includes('main.')) {
+        // Don't modify main.tsx — tell user to add to App instead
+        console.log(`  [1/5] Add this inside your App component:`)
+        console.log(`         ${component}`)
+        content = null // skip writing
+      } else {
+        // App.tsx — add before the last closing tag
+        const returnMatch = content.match(/return\s*\(\s*\n/)
+        if (returnMatch) {
+          const idx = content.indexOf(returnMatch[0]) + returnMatch[0].length
+          // Find the first JSX line and add after it
+          content = content.slice(0, idx) + `      ${component}\n` + content.slice(idx)
+        }
+      }
+    }
+
+    if (content !== null) {
+      writeFileSync(entryPath, content)
+      console.log(`  [1/5] Added NextCanvas to ${framework.entryFile} ✓`)
+    }
+  }
 }
 
 // ─── 3. Register MCP server with Claude Code ────────────────────────────────────
@@ -113,12 +254,12 @@ try {
     cwd,
   })
   console.log('  [2/5] Registered MCP server ✓')
-} catch (err) {
+} catch {
   console.log('  [2/5] MCP registration failed')
   console.log('         Run manually: claude mcp add nextcanvas -- node node_modules/nextcanvas-ai/bin/mcp.mjs')
 }
 
-// ─── 4. Set up project permissions (auto-approve MCP tools + file editing) ──────
+// ─── 4. Set up project permissions ──────────────────────────────────────────────
 
 const settingsDir = resolve(cwd, '.claude')
 const settingsPath = resolve(settingsDir, 'settings.json')
@@ -222,7 +363,7 @@ try {
   } else {
     console.log('  [5/5] dev:canvas script already exists ✓')
   }
-} catch (err) {
+} catch {
   console.log('  [5/5] Could not update package.json — add manually:')
   console.log('         "dev:canvas": "node node_modules/nextcanvas-ai/bin/dev.mjs"')
 }

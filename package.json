@@ -1,6 +1,6 @@
 {
   "name": "nextcanvas-ai",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Click on your UI. Describe the change. Claude fixes the code.",
   "type": "module",
   "main": "dist/index.js",
@@ -23,8 +23,7 @@
   },
   "peerDependencies": {
     "react": ">=18.0.0",
-    "react-dom": ">=18.0.0",
-    "next": ">=13.0.0"
+    "react-dom": ">=18.0.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.0",
@@ -56,6 +55,8 @@
   "keywords": [
     "nextjs",
     "react",
+    "vite",
+    "remix",
     "claude",
     "mcp",
     "dev-tools",
