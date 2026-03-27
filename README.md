@@ -22,8 +22,8 @@ Browser ◀──green checkmark── HTTP Server ◀── MCP Server ◀─�
 ## Install
 
 ```bash
-npm install nextcanvas
-npx nextcanvas-init
+npm install nextcanvas-ai
+npx nextcanvas-ai-init
 ```
 
 The init script does everything:
@@ -70,7 +70,7 @@ If you prefer not to use the init script:
 **1. Add to your root layout:**
 
 ```tsx
-import { NextCanvas } from 'nextcanvas'
+import { NextCanvas } from 'nextcanvas-ai'
 
 export default function RootLayout({ children }) {
   return (
@@ -87,7 +87,7 @@ export default function RootLayout({ children }) {
 **2. Register the MCP server:**
 
 ```bash
-claude mcp add nextcanvas -- node node_modules/nextcanvas/bin/mcp.mjs
+claude mcp add nextcanvas -- node node_modules/nextcanvas-ai/bin/mcp.mjs
 ```
 
 **3. Start your app and tell Claude to watch:**

@@ -1,15 +1,15 @@
 {
-  "name": "nextcanvas",
-  "version": "0.1.0",
+  "name": "nextcanvas-ai",
+  "version": "0.1.1",
   "description": "Click on your UI. Describe the change. Claude fixes the code.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "nextcanvas-init": "bin/init.mjs",
-    "nextcanvas-mcp": "bin/mcp.mjs",
-    "nextcanvas-server": "bin/server.mjs",
-    "nextcanvas-dev": "bin/dev.mjs"
+    "nextcanvas-ai-init": "bin/init.mjs",
+    "nextcanvas-ai-mcp": "bin/mcp.mjs",
+    "nextcanvas-ai-server": "bin/server.mjs",
+    "nextcanvas-ai-dev": "bin/dev.mjs"
   },
   "exports": {
     ".": {
@@ -44,6 +44,14 @@
     "bin",
     "README.md"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HXI-Labs/nextcanvas.git"
+  },
+  "homepage": "https://github.com/HXI-Labs/nextcanvas",
+  "bugs": {
+    "url": "https://github.com/HXI-Labs/nextcanvas/issues"
+  },
   "license": "MIT",
   "keywords": [
     "nextjs",

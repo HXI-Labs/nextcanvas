@@ -27,7 +27,7 @@ if (!hasClaude) {
   console.log('  Install it from: https://claude.ai/download')
   console.log('')
   console.log('  After installing, run this again:')
-  console.log('    npx nextcanvas-init')
+  console.log('    npx nextcanvas-ai-init')
   console.log('')
   process.exit(1)
 }
@@ -64,7 +64,7 @@ let layout = readFileSync(layoutPath, 'utf-8')
 if (layout.includes('nextcanvas') || layout.includes('NextCanvas')) {
   console.log('  [1/5] NextCanvas already in layout ✓')
 } else {
-  const importStatement = `import { NextCanvas } from 'nextcanvas'`
+  const importStatement = `import { NextCanvas } from 'nextcanvas-ai'`
 
   const lines = layout.split('\n')
   let lastImportIndex = -1
@@ -108,14 +108,14 @@ try {
     try { execSync('claude mcp remove nextcanvas', { stdio: 'pipe', cwd }) } catch {}
   }
 
-  execSync(`claude mcp add nextcanvas -- node node_modules/nextcanvas/bin/mcp.mjs`, {
+  execSync(`claude mcp add nextcanvas -- node node_modules/nextcanvas-ai/bin/mcp.mjs`, {
     stdio: 'pipe',
     cwd,
   })
   console.log('  [2/5] Registered MCP server ✓')
 } catch (err) {
   console.log('  [2/5] MCP registration failed')
-  console.log('         Run manually: claude mcp add nextcanvas -- node node_modules/nextcanvas/bin/mcp.mjs')
+  console.log('         Run manually: claude mcp add nextcanvas -- node node_modules/nextcanvas-ai/bin/mcp.mjs')
 }
 
 // ─── 4. Set up project permissions (auto-approve MCP tools + file editing) ──────
@@ -216,7 +216,7 @@ try {
   if (!pkg.scripts) pkg.scripts = {}
 
   if (!pkg.scripts['dev:canvas']) {
-    pkg.scripts['dev:canvas'] = 'node node_modules/nextcanvas/bin/dev.mjs'
+    pkg.scripts['dev:canvas'] = 'node node_modules/nextcanvas-ai/bin/dev.mjs'
     writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
     console.log('  [5/5] Added "dev:canvas" script to package.json ✓')
   } else {
@@ -224,7 +224,7 @@ try {
   }
 } catch (err) {
   console.log('  [5/5] Could not update package.json — add manually:')
-  console.log('         "dev:canvas": "node node_modules/nextcanvas/bin/dev.mjs"')
+  console.log('         "dev:canvas": "node node_modules/nextcanvas-ai/bin/dev.mjs"')
 }
 
 // ─── Done ───────────────────────────────────────────────────────────────────────
