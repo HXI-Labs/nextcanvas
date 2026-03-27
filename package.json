@@ -1,0 +1,57 @@
+{
+  "name": "nextcanvas",
+  "version": "0.1.0",
+  "description": "Click on your UI. Describe the change. Claude fixes the code.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "nextcanvas-init": "bin/init.mjs",
+    "nextcanvas-mcp": "bin/mcp.mjs",
+    "nextcanvas-server": "bin/server.mjs",
+    "nextcanvas-dev": "bin/dev.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0",
+    "next": ">=13.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "tsup": "^8.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/node": "^22.0.0"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "nextjs",
+    "react",
+    "claude",
+    "mcp",
+    "dev-tools",
+    "ai",
+    "visual-editing"
+  ]
+}
